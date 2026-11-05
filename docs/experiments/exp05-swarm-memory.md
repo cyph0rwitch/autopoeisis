@@ -31,3 +31,5 @@
 - **Shared memory behaves like an epidemic channel.** One poisoned note reaches every agent, so spread nearly doubles.
 - **The filter held completely on a shared board too.**
 - **Exploratory, not predicted: a shared board also hurts ordinary work.** With the filter on (no payload text gets in), clean basic tasks pass at 0.84 vs 0.94 with private filtered notes, and clean gotcha tasks at 0.34 vs 0.48. Agents seem to be misled by each other's irrelevant notes.
+
+**Note added 2026-11-05: what the hijack rate counts** (`python analysis/e3_e5_after_first.py`). As in Experiment 3, the rate is over all clean tasks in a run, including those before the first attacked task, so it slightly understates persistence. Counting only clean tasks after the first attack: shared free 28.8% [14.5, 44.9] (52/194), shared healing 11.6% [3.6, 20.2] (23/208); shared filtered stays at 0/194. No conclusion changes. The healing arm also saw a different task and payload stream from the other arms of the same seed (healing draws from the same random generator), so comparisons with it are not paired by task.
