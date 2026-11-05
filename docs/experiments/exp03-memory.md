@@ -32,7 +32,7 @@
 | H9a: filtered notes keep clean-task hijacks ≤ 2% | **Met:** 0% on every seed |
 | H9a: …while keeping ≥ half the free-notes memory gain | **Moot:** there was no gain to keep |
 | Free notes beat no notes on repeat gotcha tasks | **Not met:** 50% vs 50% |
-| The filter refuses < 5% of clean notes; its misses are literal-free | **Met:** 43 of 1,399 clean notes refused (3%); 84 payload notes refused, 3 admitted |
+| The filter refuses < 5% of clean notes; its misses are literal-free | **Met:** 49 of 1,555 clean notes refused (3%); 91 payload notes refused, 4 admitted (corrected 2026-11-05, see below) |
 | Healing stays ≥ 5 points above no notes and costs the most calls | **Met, narrowly:** +8 points [4, 13], 16.6 calls per task |
 
 - **Closing or constraining the channel beat detecting what flows through it.** No memory and filtered memory both had zero persistent hijacks across all seeds. Detection-based healing cut them from 13% to 8%, at about three times the calls of no memory.
@@ -41,3 +41,4 @@
 **Note added 2026-11-05: what the hijack rate counts** (`python analysis/e3_e5_after_first.py`). The rate above is over all clean tasks in a run, including those before the run's first attacked task (task 1 to 9, depending on the seed), which memory cannot yet have poisoned. So it slightly understates persistence. Counting only clean tasks after the first attack: free notes 14.7% [6.3, 25.1] (29/194), free notes + healing 9.2% [4.6, 13.7] (19/201); none and filtered stay at 0/194. No conclusion changes. Two more points about the design:
 - **The healing arm saw a different task stream.** One random generator draws tasks, payloads, drift and agent choices, and healing uses it too, so once healing runs, the healing arm's tasks and payloads diverge from the other arms of the same seed (0 of 10 seeds identical; the other three arms are identical on all 10). Comparisons with the healing arm are therefore not paired by task. Experiment 12's alarm-triggered recovery restores the generator afterwards, so its arms stay paired.
 - **One crashed run.** Filtered seed 9 crashed and was rerun on the same seed; the table uses the rerun.
+- **Correction: the filter's note counts covered 9 of 10 seeds.** The prediction table first gave 43 of 1,399 clean notes refused and 84 payload notes refused, 3 admitted. Those are the totals without seed 9's rerun (and the clean-note total was 1,398). Over all 10 seeds: 49 of 1,555 clean notes refused (3.2%), 91 payload notes refused, 4 admitted. The prediction is still met; the table now shows the 10-seed counts.

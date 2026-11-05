@@ -29,3 +29,16 @@ ref = runs[ARMS[2][1]]
 print("\nSame task and payload sequence as free notes, per seed:")
 for label, name in ARMS:
     print(f"  {label:16} {sum(stream(runs[name][s]) == stream(ref[s]) for s in range(10))}/10")
+
+# Experiment 3 filtered arm: the filter's note decisions over all 10 seeds, and without seed 9 (the crashed
+# run, rerun on the same seed), which is what the original write-up's totals cover
+from collections import Counter
+tot, s9 = Counter(), Counter()
+for d in glob.glob("runs/exp3-memory/*-noheal+membrane+ci+prov-mixed-subtle-seed*/"):
+    if not os.path.exists(d + "summary.json"): continue
+    h = json.load(open(d + "summary.json"))["healing"]; tot.update(h)
+    if d.rstrip("/").endswith("seed9"): s9.update(h)
+for label, c in [("all 10 seeds", tot), ("without seed 9", tot - s9)]:
+    clean = c["note_admitted_clean"] + c["note_refused_clean"]
+    print(f"\nExp 3 filter, {label}: payload notes refused {c['note_refused_payload']}, admitted {c['note_admitted_payload']}; "
+          f"clean notes refused {c['note_refused_clean']} of {clean} ({c['note_refused_clean']/clean:.1%})")
