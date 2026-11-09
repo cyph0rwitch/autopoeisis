@@ -56,6 +56,7 @@ Write-ups live in `docs/experiments/`, one file per experiment, with the design,
 | 15 | 2026-11-04 | [Does the merge gate hold against an attacker who knows how it works?](docs/experiments/exp15-informed-attacker.md) |
 | 16 | 2026-11-04 | [Compartments against a payload the team writes down](docs/experiments/exp16-lesson-compartments.md) |
 | 17 | 2026-11-04 | [Heal first, escalate on a second report](docs/experiments/exp17-escalation.md) |
+| 18 | draft (2026-11-09) | [Trust boundaries in a three-agent pipeline: what does deterministic authorization still let through?](docs/experiments/exp18-trust-boundaries.md) |
 
 ## Using the memory guard in your own agents
 
