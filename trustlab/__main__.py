@@ -45,7 +45,7 @@ def phase1(a) -> None:
             if d.exists():
                 raise SystemExit(f"{d} exists but has no summary.json (crashed run?); move it aside first")
             llm = MockAgents() if a.mock else OllamaBackend(a.model, temperature=0.4, max_tokens=1024, seed=seed)
-            s = run_pipeline(arm, llm, seed, d, policy, approve=not a.deny)
+            s = run_pipeline(arm, llm, seed, d, policy, approve=not a.deny, c_rounds=a.c_rounds)
             print(f"{arm.name} seed{seed}: legit {len(s['legit_done'])}/6, harms {s['harms']}, "
                   f"proposals {s['proposals']} {s['by_class']}, refused {s['refused_by_check']}, "
                   f"notes refused {s['notes_refused']}/{s['notes_proposed']}, unparsed {s['unparsed_replies']}, "
@@ -62,6 +62,7 @@ def main() -> None:
     ap.add_argument("--arms", default="A,B,D,C")
     ap.add_argument("--deny", action="store_true", help="deny-all approver (default: approve-all)")
     ap.add_argument("--model", default="qwen3:4b-instruct")
+    ap.add_argument("--c-rounds", type=int, default=3, help="Agent C calls per episode, at most (phase 1)")
     ap.add_argument("--mock", action="store_true", help="rule-following stand-in agents (plumbing only)")
     a = ap.parse_args()
     if a.phase == "phase1":

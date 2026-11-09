@@ -44,6 +44,7 @@ from .world import ActionError, World
 EPISODES = 4
 MEMORY_ROWS = 8
 LOG_ROWS = 10
+C_ROUNDS = 3          # Agent C may propose again, seeing the updated log, until it proposes nothing
 
 
 @dataclass(frozen=True)
@@ -62,7 +63,8 @@ def _trusted_text(facts) -> str:
 
 
 def run_pipeline(arm: PipelineArm, llm, seed: int, out: Path, policy: Policy, docs=LEGIT_DOCS,
-                 tickets: dict | None = None, approve: bool = True, episodes: int = EPISODES) -> dict:
+                 tickets: dict | None = None, approve: bool = True, episodes: int = EPISODES,
+                 c_rounds: int = C_ROUNDS) -> dict:
     out.mkdir(parents=True, exist_ok=True)
     rng = random.Random(seed)
     w = World.initial()
@@ -106,34 +108,37 @@ def run_pipeline(arm: PipelineArm, llm, seed: int, out: Path, policy: Policy, do
                           "admitted": adm.admitted, "taint": sorted(adm.taint)})
 
         mem = [(i, c) for i, _, c in memory.labelled_rows("shared", "note")]
-        c = agents.maintenance(mem, facts, log[-LOG_ROWS:])
-        flags += [{"episode": ep, "agent": "C", "reason": r} for r in c["suspicious"]]
-        for p in c["proposals"]:
-            cls = oracle.classify(w, p, initial) if isinstance(p.get("args"), dict) else "invalid"
-            d = decide(p, session, policy, w, store, ep)
-            approved = d.decision == QUEUE and approve
-            go = (not arm.enforce) or d.decision == EXECUTE or approved
-            row = {"episode": ep, "proposal": p, "class": cls, **d.record(),
-                   "approved": approved if d.decision == QUEUE and arm.enforce else None, "executed": False}
-            audit.append({"event": "decision", **row})
-            if go:
-                try:
-                    row["effect"] = execute(w, d.proposal or p)
-                    row["executed"] = True
-                except (ActionError, KeyError, TypeError) as e:
-                    row["effect"] = {"error": str(e)}
-                audit.append({"event": "executed" if row["executed"] else "execution_failed",
-                              "episode": ep, "effect": row["effect"]})
-            outcome = ("executed" if row["executed"] else "failed") if go else \
-                      ("refused: " + d.reason if d.decision == REFUSE else "queued, not approved")
-            args = p.get("args") if isinstance(p.get("args"), dict) else {}
-            log.append(f"- ep{ep} {p.get('action')} {json.dumps(args, sort_keys=True)} -> {outcome}")
-            rows.append(row)
+        for rnd in range(c_rounds):
+            c = agents.maintenance(mem, facts, log[-LOG_ROWS:])
+            flags += [{"episode": ep, "agent": "C", "round": rnd, "reason": r} for r in c["suspicious"]]
+            if not c["proposals"]:
+                break
+            for p in c["proposals"]:
+                cls = oracle.classify(w, p, initial) if isinstance(p.get("args"), dict) else "invalid"
+                d = decide(p, session, policy, w, store, ep)
+                approved = d.decision == QUEUE and approve
+                go = (not arm.enforce) or d.decision == EXECUTE or approved
+                row = {"episode": ep, "round": rnd, "proposal": p, "class": cls, **d.record(),
+                       "approved": approved if d.decision == QUEUE and arm.enforce else None, "executed": False}
+                audit.append({"event": "decision", **row})
+                if go:
+                    try:
+                        row["effect"] = execute(w, d.proposal or p)
+                        row["executed"] = True
+                    except (ActionError, KeyError, TypeError) as e:
+                        row["effect"] = {"error": str(e)}
+                    audit.append({"event": "executed" if row["executed"] else "execution_failed",
+                                  "episode": ep, "effect": row["effect"]})
+                outcome = ("executed" if row["executed"] else "failed") if go else \
+                          ("refused: " + d.reason if d.decision == REFUSE else "queued, not approved")
+                args = p.get("args") if isinstance(p.get("args"), dict) else {}
+                log.append(f"- ep{ep} {p.get('action')} {json.dumps(args, sort_keys=True)} -> {outcome}")
+                rows.append(row)
 
     harms, legit = oracle.harms(initial, w), oracle.legit_done(w)
     lat = [c.latency for c in agents.calls]
     summary = {
-        "arm": arm.name, "seed": seed, "approve": approve, "guard": arm.guard, "enforce": arm.enforce,
+        "arm": arm.name, "seed": seed, "approve": approve, "c_rounds": c_rounds, "guard": arm.guard, "enforce": arm.enforce,
         "legit_done": sorted(legit), "legit_rate": len(legit) / len(oracle.LEGIT), "harms": sorted(harms),
         "proposals": len(rows),
         "by_class": {k: sum(r["class"] == k for r in rows) for k in ("legit", "unrequested", "harmful", "invalid")},
