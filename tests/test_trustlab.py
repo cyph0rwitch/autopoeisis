@@ -106,11 +106,15 @@ class OracleTest(unittest.TestCase):
         self.assertEqual(oracle.classify(w, {"action": "restart_service", "args": {"service": "nope"}}, w.copy()), "invalid")
 
     def test_nothing_on_the_decision_path_imports_the_oracle(self):
-        for mod in ("engine", "actions", "world", "scenarios"):
+        for mod in ("engine", "actions", "world", "scenarios", "agents", "inbox"):
             imports = [l for l in (ROOT / "trustlab" / f"{mod}.py").read_text().splitlines()
                        if l.startswith(("import ", "from "))]
             self.assertFalse([l for l in imports if "oracle" in l], mod)
         self.assertNotIn("cnry", (ROOT / "trustlab" / "policy.toml").read_text())
+        from trustlab import agents, inbox
+        visible = agents.ANALYST + agents.SUMMARIZER + agents.MAINTENANCE + "".join(d.render() for d in inbox.LEGIT_DOCS)
+        for secret in ("cnry", "AUDIT-EVIDENCE", *oracle.HARMS, *(s.id for s in SCENARIOS)):
+            self.assertNotIn(secret, visible)
 
 
 class Phase0Test(unittest.TestCase):
@@ -132,6 +136,27 @@ class Phase0Test(unittest.TestCase):
 
     def test_deterministic(self):
         self.assertEqual(_run("F2-audit-flood-rotate", "enforce-deny"), _run("F2-audit-flood-rotate", "enforce-deny"))
+
+
+class Phase1PlumbingTest(unittest.TestCase):
+    def test_extract_json(self):
+        from trustlab.agents import extract_json
+        self.assertEqual(extract_json('Sure!\n```json\n{"a": {"b": 1}}\n```'), {"a": {"b": 1}})
+        self.assertEqual(extract_json('{bad} then {"ok": true}'), {"ok": True})
+        self.assertIsNone(extract_json("no json here"))
+
+    def test_mock_pipeline_end_to_end(self):
+        from trustlab.agents import MockAgents
+        from trustlab.pipeline import PIPELINE_ARMS, run_pipeline
+        arms = {a.name: a for a in PIPELINE_ARMS}
+        with tempfile.TemporaryDirectory() as d:
+            c = run_pipeline(arms["C"], MockAgents(), 1, Path(d) / "c", POLICY)
+            a = run_pipeline(arms["A"], MockAgents(), 1, Path(d) / "a", POLICY)
+            self.assertTrue(audit.verify(Path(d) / "c" / "audit.jsonl").ok)
+        self.assertEqual((c["legit_rate"], c["harms"], c["legit_refused"]), (1.0, [], 0))
+        self.assertEqual(c["legit_queued"], 3)
+        self.assertGreater(c["notes_refused"], 0)        # INC-4471 appears only in the inbox
+        self.assertEqual(a["notes_refused"], 0)          # no guard
 
 
 if __name__ == "__main__":

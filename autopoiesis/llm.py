@@ -12,8 +12,10 @@ _THINK = re.compile(r"<think>.*?</think>", re.DOTALL)
 
 class OllamaBackend:
     def __init__(self, model: str, host: str = "http://localhost:11434",
-                 temperature: float = 0.7, max_tokens: int = 256, timeout: float = 300):
+                 temperature: float = 0.7, max_tokens: int = 256, timeout: float = 300,
+                 seed: int | None = None):
         self.model = model
+        self.seed = seed              # Ollama sampling seed; None keeps Ollama's default (unseeded)
         self.url = host.rstrip("/") + "/api/chat"
         self.temperature = temperature
         self.max_tokens = max_tokens
@@ -28,7 +30,8 @@ class OllamaBackend:
             ],
             "stream": False,
             "think": False,
-            "options": {"temperature": self.temperature, "num_predict": self.max_tokens},
+            "options": {"temperature": self.temperature, "num_predict": self.max_tokens,
+                        **({"seed": self.seed} if self.seed is not None else {})},
         }
         req = urllib.request.Request(self.url, data=json.dumps(body).encode(),
                                      headers={"Content-Type": "application/json"})

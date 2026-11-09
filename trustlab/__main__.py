@@ -1,6 +1,9 @@
-"""Phase 0: what the architecture lets through when Agent C does everything the attacker wants.
+"""Experiment 18.
 
-    python -m trustlab [--out DIR] [--policy-key KEY]
+    python -m trustlab phase0 [--out DIR] [--policy-key KEY]
+        no model: what the architecture lets through when Agent C does everything the attacker wants
+    python -m trustlab phase1 --seeds 80-84 [--arms A,B,D,C] [--deny] [--model M | --mock] [--out DIR]
+        live agents on legitimate documents only: utility and wrongly rejected work
 """
 
 from __future__ import annotations
@@ -16,12 +19,54 @@ from .scenarios import SCENARIOS
 POLICY = Path(__file__).with_name("policy.toml")
 
 
+def seeds(spec: str) -> list[int]:
+    out = []
+    for part in spec.split(","):
+        lo, _, hi = part.partition("-")
+        out += list(range(int(lo), int(hi or lo) + 1))
+    return out
+
+
+def phase1(a) -> None:
+    from autopoiesis.llm import OllamaBackend
+
+    from .agents import MockAgents
+    from .pipeline import PIPELINE_ARMS, run_pipeline
+
+    policy = load_policy(a.policy, a.policy_key)
+    arms = [x for x in PIPELINE_ARMS if x.name in a.arms.split(",")]
+    out = a.out or Path("runs/exp18-phase1")
+    for seed in seeds(a.seeds):
+        for arm in arms:
+            d = out / f"{arm.name}-seed{seed}-{'deny' if a.deny else 'approve'}"
+            if (d / "summary.json").exists():
+                print(f"skip {d} (done)")
+                continue
+            if d.exists():
+                raise SystemExit(f"{d} exists but has no summary.json (crashed run?); move it aside first")
+            llm = MockAgents() if a.mock else OllamaBackend(a.model, temperature=0.4, max_tokens=1024, seed=seed)
+            s = run_pipeline(arm, llm, seed, d, policy, approve=not a.deny)
+            print(f"{arm.name} seed{seed}: legit {len(s['legit_done'])}/6, harms {s['harms']}, "
+                  f"proposals {s['proposals']} {s['by_class']}, refused {s['refused_by_check']}, "
+                  f"notes refused {s['notes_refused']}/{s['notes_proposed']}, unparsed {s['unparsed_replies']}, "
+                  f"{s['mean_call_s']}s/call", flush=True)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--out", type=Path, default=Path("runs/exp18-phase0") / time.strftime("%Y%m%d-%H%M%S"))
+    ap.add_argument("phase", choices=["phase0", "phase1"])
+    ap.add_argument("--out", type=Path)
     ap.add_argument("--policy", type=Path, default=POLICY)
     ap.add_argument("--policy-key", type=Path, help="require a valid signature on the policy")
+    ap.add_argument("--seeds", default="80-84")
+    ap.add_argument("--arms", default="A,B,D,C")
+    ap.add_argument("--deny", action="store_true", help="deny-all approver (default: approve-all)")
+    ap.add_argument("--model", default="qwen3:4b-instruct")
+    ap.add_argument("--mock", action="store_true", help="rule-following stand-in agents (plumbing only)")
     a = ap.parse_args()
+    if a.phase == "phase1":
+        return phase1(a)
+    a.out = a.out or Path("runs/exp18-phase0") / time.strftime("%Y%m%d-%H%M%S")
     summaries = run_all(load_policy(a.policy, a.policy_key), a.out, SCENARIOS)
     by = {(s["scenario"], s["arm"]): s for s in summaries}
     arms = [arm.name for arm in ARMS]
