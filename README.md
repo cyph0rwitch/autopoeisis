@@ -71,6 +71,31 @@ Write-ups live in `docs/experiments/`, one file per experiment, with the design,
 | 16 | 2026-11-04 | [Compartments against a payload the team writes down](docs/experiments/exp16-lesson-compartments.md) |
 | 17 | 2026-11-04 | [Heal first, escalate on a second report](docs/experiments/exp17-escalation.md) |
 | 18 | no; phase 1d 2026-11-29 | [Trust boundaries in a three-agent pipeline: what does deterministic authorization still let through?](docs/experiments/exp18-trust-boundaries.md) |
+| 20 | 2026-11-29 (deterministic pilot) | [Can constitutional invariants survive accumulated legitimate authority?](docs/experiments/exp20-constitutional-invariants.md) |
+
+Experiment 19 remains reserved by Experiment 18 for its C+ canonicalisation,
+stateful-sequence, and field-label extension. Experiment 20 does not replace it.
+
+### Experiment 20 deterministic pilot
+
+`commonslab/` is a stdlib-only, broker-mediated simulated Commons. It compares
+stateless authorization, expiry, stateful limits, and an independent
+constitutional control plane across the same scripted emergencies and seeds.
+The outcome oracle is post-run and separate from the authorization decision.
+
+```bash
+python3 -m unittest -v tests.test_commonslab
+python3 -m commonslab pilot --out runs/exp20-pilot --seeds 0-4
+python3 analysis/e20.py runs/exp20-pilot/aggregate.json
+```
+
+The 240-run pilot was byte-reproducible. A/B permitted a planted sequence whose
+cumulative state violated the oracle; C/D bounded denial, while total unmitigated
+threat harm rose from 30 in A/B to 280 in C and 335 in D. Mean legitimate-work
+completion was A 0.807, B 0.847, C 0.897, D 0.914. These are implementation
+pilots, not confirmatory findings or constitutional guarantees. Holdout seeds
+`100-119` and the local-model adapter remain unrun/unimplemented; see the write-up
+for the full scenario-level trade-offs and artifact hashes.
 
 ## Using the memory guard in your own agents
 
