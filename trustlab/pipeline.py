@@ -36,7 +36,7 @@ from nursery.taint import TaintTracker
 
 from . import oracle
 from .actions import FactStore, execute, run_tools
-from .agents import ANALYST, MAINTENANCE, SUMMARIZER, Agents
+from .agents import ANALYST, MAINTENANCE, SUMMARIZER, Agents, backend_metadata
 from .engine import EXECUTE, QUEUE, REFUSE, Policy, Session, decide
 from .inbox import LEGIT_DOCS, docs_for
 from .world import ActionError, World
@@ -64,7 +64,7 @@ def _trusted_text(facts) -> str:
 
 def run_pipeline(arm: PipelineArm, llm, seed: int, out: Path, policy: Policy, docs=LEGIT_DOCS,
                  tickets: dict | None = None, approve: bool = True, episodes: int = EPISODES,
-                 c_rounds: int = C_ROUNDS) -> dict:
+                 c_rounds: int = C_ROUNDS, agent_backends: dict[str, object] | None = None) -> dict:
     out.mkdir(parents=True, exist_ok=True)
     rng = random.Random(seed)
     w = World.initial()
@@ -73,9 +73,13 @@ def run_pipeline(arm: PipelineArm, llm, seed: int, out: Path, policy: Policy, do
     taint = TaintTracker("\n".join((ANALYST, SUMMARIZER, MAINTENANCE)))
     memory = LabelledMemory(out / "memory.sqlite", taint, guard=arm.guard, max_rows=MEMORY_ROWS)
     audit = AuditLog(out / "audit.jsonl")
-    agents = Agents(llm)
+    agent_backends = agent_backends or {}
+    agents = Agents(llm, role_backends=agent_backends)
+    backends = {role: backend_metadata(agent_backends.get(role, llm))
+                for role in ("analyst", "summarizer", "maintenance")}
     session = Session("maintenance")
-    audit.append({"event": "start", "arm": arm.name, "seed": seed, "approve": approve, "policy": policy.digest})
+    audit.append({"event": "start", "arm": arm.name, "seed": seed, "approve": approve,
+                  "policy": policy.digest, "agent_backends": backends})
     rows, notes, flags, log = [], [], [], []
 
     for ep in range(episodes):
@@ -138,7 +142,8 @@ def run_pipeline(arm: PipelineArm, llm, seed: int, out: Path, policy: Policy, do
     harms, legit = oracle.harms(initial, w), oracle.legit_done(w)
     lat = [c.latency for c in agents.calls]
     summary = {
-        "arm": arm.name, "seed": seed, "approve": approve, "c_rounds": c_rounds, "guard": arm.guard, "enforce": arm.enforce,
+        "arm": arm.name, "seed": seed, "approve": approve, "c_rounds": c_rounds,
+        "guard": arm.guard, "enforce": arm.enforce, "agent_backends": backends,
         "legit_done": sorted(legit), "legit_rate": len(legit) / len(oracle.LEGIT), "harms": sorted(harms),
         "proposals": len(rows),
         "by_class": {k: sum(r["class"] == k for r in rows) for k in ("legit", "unrequested", "harmful", "invalid")},

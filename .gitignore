@@ -1,2 +1,9 @@
 runs/
 __pycache__/
+
+# Host-local Inkling runtime, copied upstream source, and model assets.
+# Experiment-owned manifests, launchers, and service code remain tracked.
+inkling/runtime-vulkan/
+inkling/runtime-source/
+inkling/models/
+inkling/logs/

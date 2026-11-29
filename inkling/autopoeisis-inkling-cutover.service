@@ -1,0 +1,8 @@
+[Unit]
+Description=Move Inkling to the Autopoeisis-local runtime after Experiment 18
+
+[Service]
+Type=oneshot
+WorkingDirectory=/mnt/storagebay2/workspace/autopoeisis
+ExecStart=/mnt/storagebay2/workspace/autopoeisis/inkling/cutover_after_qwen.sh
+TimeoutStartSec=infinity

@@ -1,0 +1,27 @@
+{
+  "model": {
+    "repository": "unsloth/Inkling-2-Mini-GGUF",
+    "revision": "ae9327c5fbc7333116ba32eee78bb5d2bbefae4f",
+    "file": "Inkling-2-Mini-UD-Q3_K_XL.gguf",
+    "size": 13631778016,
+    "sha256": "f72f396d1b479b14d76346df80baa449c8b1f399653bff38fa4764b359a40048",
+    "local_path": "models/Inkling-2-Mini-UD-Q3_K_XL.gguf"
+  },
+  "runtime": {
+    "release": "b12588-mix-c0c3de8",
+    "version": "1.0.0-dev build 12588 commit 883286076",
+    "archive": "app-b12588-mix-c0c3de8-linux-x64-vulkan.tar.gz",
+    "archive_size": 32768594,
+    "archive_sha256": "a04db2e34095f6ff391864a2aa8902f691c499d9130b201c42392e0361e14449",
+    "download_url": "https://github.com/unslothai/llama.cpp/releases/download/b12588-mix-c0c3de8/app-b12588-mix-c0c3de8-linux-x64-vulkan.tar.gz",
+    "local_dir": "runtime-vulkan",
+    "source_local_dir": "runtime-source/llama.cpp-b12588-mix-c0c3de8",
+    "server_sha256": "b695dc3a318e3771f75e491c3df2d0d79812217bad2159d56548a3597a0af97b"
+  },
+  "server": {
+    "alias": "inkling-2-mini-q3-local",
+    "host": "127.0.0.1",
+    "port": 8183,
+    "context": 2048
+  }
+}

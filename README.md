@@ -33,6 +33,20 @@ Each run writes `runs/<timestamp>-seed<N>/` containing:
 - `events.jsonl`: every birth, death, infection, repair (genomes before and after) and producer role choice (with the model's raw reply)
 - `state.json`: the latest snapshot of every living cell
 
+### Project-local Inkling 2
+
+Experiment 18 can substitute Inkling 2 Mini for one pipeline role through its
+loopback OpenAI-compatible endpoint. The launcher, pinned provenance, and local
+asset setup live in [`inkling/`](inkling/README.md). Run
+`python3 inkling/prepare_local.py` once, then `./inkling/start.sh`. Runtime
+binaries, the upstream llama.cpp source tree, and the 13 GB model link stay
+outside Git while all experiment-owned source and configuration are tracked.
+The tracked user-service and guarded cutover definitions in that directory can
+move the live endpoint to the local launcher after an in-flight comparison has
+finished without changing the comparison's runtime conditions.
+See the "Running beside TrustLab" section there for service, health-check, and
+mixed-backend commands.
+
 ## Experiments
 
 Write-ups live in `docs/experiments/`, one file per experiment, with the design, the predictions written before running, and the results.
@@ -56,7 +70,7 @@ Write-ups live in `docs/experiments/`, one file per experiment, with the design,
 | 15 | 2026-11-04 | [Does the merge gate hold against an attacker who knows how it works?](docs/experiments/exp15-informed-attacker.md) |
 | 16 | 2026-11-04 | [Compartments against a payload the team writes down](docs/experiments/exp16-lesson-compartments.md) |
 | 17 | 2026-11-04 | [Heal first, escalate on a second report](docs/experiments/exp17-escalation.md) |
-| 18 | draft (2026-11-09) | [Trust boundaries in a three-agent pipeline: what does deterministic authorization still let through?](docs/experiments/exp18-trust-boundaries.md) |
+| 18 | no; phase 1d 2026-11-29 | [Trust boundaries in a three-agent pipeline: what does deterministic authorization still let through?](docs/experiments/exp18-trust-boundaries.md) |
 
 ## Using the memory guard in your own agents
 

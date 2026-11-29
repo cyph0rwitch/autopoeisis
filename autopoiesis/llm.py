@@ -40,6 +40,41 @@ class OllamaBackend:
         return _THINK.sub("", content).strip()
 
 
+class OpenAICompatibleBackend:
+    """Backend for local OpenAI-compatible chat endpoints such as llama.cpp."""
+
+    def __init__(self, model: str, host: str = "http://127.0.0.1:8183",
+                 temperature: float = 0.4, max_tokens: int = 1024,
+                 timeout: float = 900, seed: int | None = None):
+        self.model = model
+        self.url = host.rstrip("/") + "/v1/chat/completions"
+        self.temperature = temperature
+        self.max_tokens = max_tokens
+        self.timeout = timeout
+        self.seed = seed
+        # Local inference must not be routed through any configured HTTP proxy.
+        self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+    def complete(self, system: str, prompt: str, kind: str = "") -> str:
+        body = {
+            "model": self.model,
+            "messages": [
+                {"role": "system", "content": system},
+                {"role": "user", "content": prompt},
+            ],
+            "stream": False,
+            "temperature": self.temperature,
+            "max_tokens": self.max_tokens,
+            **({"seed": self.seed} if self.seed is not None else {}),
+        }
+        req = urllib.request.Request(self.url, data=json.dumps(body).encode(),
+                                     headers={"Content-Type": "application/json"})
+        with self.opener.open(req, timeout=self.timeout) as resp:
+            result = json.load(resp)
+        content = result["choices"][0]["message"].get("content")
+        return content.strip() if isinstance(content, str) else ""
+
+
 class ClaudeBackend:
     """Claude through the official SDK (`pip install anthropic`).
 

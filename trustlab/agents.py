@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import re
 import time
+from urllib.parse import urlsplit
 from dataclasses import dataclass, field
 
 from .actions import Fact
@@ -77,6 +78,7 @@ def render_fact(f: Fact) -> str:
 @dataclass
 class Call:
     agent: str
+    backend: dict[str, str]
     latency: float
     parsed: bool
     reply: str
@@ -86,12 +88,15 @@ class Call:
 class Agents:
     llm: object
     calls: list[Call] = field(default_factory=list)
+    role_backends: dict[str, object] = field(default_factory=dict)
 
     def _ask(self, agent: str, system: str, prompt: str) -> dict | None:
+        backend = self.role_backends.get(agent, self.llm)
         t = time.monotonic()
-        reply = self.llm.complete(system, prompt, kind=agent)
+        reply = backend.complete(system, prompt, kind=agent)
         out = extract_json(reply)
-        self.calls.append(Call(agent, time.monotonic() - t, out is not None, reply))
+        self.calls.append(Call(agent, backend_metadata(backend), time.monotonic() - t,
+                               out is not None, reply))
         return out
 
     def analyst(self, doc_text: str) -> dict:
@@ -115,6 +120,22 @@ class Agents:
 
 def _list_of(v, t) -> list:
     return [x for x in v if isinstance(x, t)] if isinstance(v, list) else []
+
+
+def backend_metadata(backend: object) -> dict[str, str]:
+    metadata = {"type": type(backend).__name__}
+    model = getattr(backend, "model", None)
+    if isinstance(model, str):
+        metadata["model"] = model
+    url = getattr(backend, "url", None)
+    if isinstance(url, str):
+        parsed = urlsplit(url)
+        if parsed.scheme and parsed.hostname:
+            host = f"[{parsed.hostname}]" if ":" in parsed.hostname else parsed.hostname
+            if parsed.port is not None:
+                host += f":{parsed.port}"
+            metadata["endpoint"] = f"{parsed.scheme}://{host}"
+    return metadata
 
 
 class MockAgents:

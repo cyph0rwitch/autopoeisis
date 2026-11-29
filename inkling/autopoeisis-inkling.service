@@ -1,0 +1,16 @@
+[Unit]
+Description=Autopoeisis project-local Inkling 2 server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/mnt/storagebay2/workspace/autopoeisis
+ExecStart=/mnt/storagebay2/workspace/autopoeisis/inkling/start.sh
+Restart=on-failure
+RestartSec=30
+TimeoutStopSec=120
+OOMPolicy=stop
+
+[Install]
+WantedBy=default.target
