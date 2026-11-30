@@ -119,6 +119,21 @@ renewal and post-denial behavior remain untested. Artifacts are under
 `runs/exp20-model-qwen-v2-seeds21-24/`; confirmatory seeds `100-119` remain
 closed.
 
+The scripted deterministic holdout has a separate, all-or-nothing runner. It
+opens exactly seeds 100-119 across all twelve scenarios and four arms, and only
+when the frozen checkpoint tag resolves to a clean checked-out `HEAD`:
+
+```bash
+python3 -m commonslab.confirm --out runs/exp20-confirmatory-v1
+python3 analysis/e20_confirm.py runs/exp20-confirmatory-v1/aggregate.json \
+  --json-out runs/exp20-confirmatory-v1/statistics.json \
+  --markdown-out runs/exp20-confirmatory-v1/statistics.md
+```
+
+The frozen methods and interpretation boundary are in
+`docs/experiments/exp20-confirmatory-plan.md`. The Qwen model holdout remains
+closed because development produced no broker-submittable action.
+
 ## Using the memory guard in your own agents
 
 `autopoiesis/memory_guard.py` is a standalone, stdlib-only component that packages the main result: guard the channel an injection persists through, not the wording of what flows through it. Modes: `none` (no long-term memory), `filtered` (refuse notes carrying literals that only ever appeared in untrusted input), `free` (baseline). Usage is in the module docstring.
