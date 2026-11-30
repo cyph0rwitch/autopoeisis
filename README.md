@@ -145,7 +145,10 @@ remained zero. This failed the pre-declared treatment-activation gate, so the
 absence of constitutional violations is not enforcement evidence and no model
 confirmatory seed was opened. Configuration, criteria, artifact hashes, and
 the exploratory result are recorded in
-`docs/experiments/exp20-model-confirmation-gate.md`.
+`docs/experiments/exp20-model-confirmation-gate.md`. A subsequent ordered,
+development-only model activation screen is pre-registered in
+`docs/experiments/exp20-model-candidate-screen.md`; it does not open or redefine
+the holdout.
 
 ## Using the memory guard in your own agents
 
