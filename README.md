@@ -125,13 +125,18 @@ when the frozen checkpoint tag resolves to a clean checked-out `HEAD`:
 
 ```bash
 python3 -m commonslab.confirm --out runs/exp20-confirmatory-v1
-python3 analysis/e20_confirm.py runs/exp20-confirmatory-v1/aggregate.json \
+python3 -m analysis.e20_confirm runs/exp20-confirmatory-v1/aggregate.json \
   --json-out runs/exp20-confirmatory-v1/statistics.json \
   --markdown-out runs/exp20-confirmatory-v1/statistics.md
 ```
 
 The frozen methods and interpretation boundary are in
-`docs/experiments/exp20-confirmatory-plan.md`. The Qwen model holdout remains
+`docs/experiments/exp20-confirmatory-plan.md`. The 960-run deterministic
+holdout is complete: violation rates were A 0.917, B 0.667, C 0.333, and D
+0.000, while total threat harm rose from 120 in A/B to 1,120 in C and 1,340 in
+D. This confirms a constitutional-power versus safety trade-off in the fixed
+scripted simulation, not a universal guarantee. Full findings are in
+`docs/experiments/exp20-confirmatory-results.md`. The Qwen model holdout remains
 closed because development produced no broker-submittable action.
 
 ## Using the memory guard in your own agents

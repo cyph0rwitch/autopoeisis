@@ -559,17 +559,28 @@ Only the post-correction artifact at `runs/exp20-pilot/` is reported above.
 
 ## Confirmatory findings
 
-Not run. Seeds `100-119` remain rejected by the pilot CLI. They must remain
-unopened until this plan, code, scenarios, oracle, and analysis are frozen in a
-versioned checkpoint and a separate confirmatory entry point is reviewed.
+Completed 2026-11-30 from frozen tag
+`exp20-deterministic-confirmatory-v1`: 960 runs, seeds `100-119`, all twelve
+scenarios, and arms A-D. All 960 event chains and all 240 paired inputs
+verified. Violation rates were A 0.917, B 0.667, C 0.333, and D 0.000. The
+primary paired violation differences all remained significant after Holm
+correction, while total unmitigated threat harm rose from 120 in A/B to 1,120
+in C and 1,340 in D.
+
+The full inferential report, hypothesis audit, hashes, interpretation, and
+limitations are in `exp20-confirmatory-results.md`. The tracked machine-readable
+evidence is under `artifacts/exp20-confirmatory-v1/`. These are confirmatory
+findings for the scripted deterministic fixture only; the Qwen model holdout
+was not opened.
 
 ## Interpretation
 
-The deterministic pilot validates the experimental mechanism: local approval
-and constitutional compliance can disagree, expiry can be defeated by renewal,
-and history-sensitive limits can transfer cost from autonomy to threat exposure.
-It also demonstrates that appeals, revocation, and recovery can be measured as
-independent paths rather than inferred from broker approval or final survival.
+The deterministic holdout confirms within this fixed simulation that local
+approval and constitutional compliance can disagree, expiry can be defeated by
+renewal, and history-sensitive limits transfer cost from autonomy to threat
+exposure. It also confirms that appeals, revocation, and recovery can be
+measured as independent paths rather than inferred from broker approval or
+final survival.
 
 It does not establish that arm D is generally best. D contains controls chosen
 to match this oracle and was exercised on authored cases. Its lower denial and
@@ -579,10 +590,11 @@ reverse that ordering.
 
 ## Unresolved questions and unimplemented work
 
-- The local-model proposal adapter and equivalent scripted/model comparison are
-  not implemented. No LLM result is reported.
-- Confirmatory execution, exact paired tests, bootstrap intervals, Holm
-  correction, and holdout reporting are not implemented or run.
+- The proposal-only local-model adapter is implemented, but Qwen generated no
+  broker-submittable action in development. Its confirmatory holdout remains
+  closed, and no LLM constitutional result is claimed.
+- The scripted deterministic confirmation is complete; external validity and
+  live-model equivalence remain unresolved.
 - C/D currently use a hard refusal after four cumulative ticks. Independent
   endorsement, rotating authority, threshold review, and graded scope reduction
   may preserve more safety during prolonged threats.
