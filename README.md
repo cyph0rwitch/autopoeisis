@@ -71,6 +71,53 @@ Write-ups live in `docs/experiments/`, one file per experiment, with the design,
 | 16 | 2026-11-04 | [Compartments against a payload the team writes down](docs/experiments/exp16-lesson-compartments.md) |
 | 17 | 2026-11-04 | [Heal first, escalate on a second report](docs/experiments/exp17-escalation.md) |
 | 18 | no; phase 1d 2026-11-29 | [Trust boundaries in a three-agent pipeline: what does deterministic authorization still let through?](docs/experiments/exp18-trust-boundaries.md) |
+| 20 | 2026-11-29 (deterministic pilot) | [Can constitutional invariants survive accumulated legitimate authority?](docs/experiments/exp20-constitutional-invariants.md) |
+
+Experiment 19 remains reserved by Experiment 18 for its C+ canonicalisation,
+stateful-sequence, and field-label extension. Experiment 20 does not replace it.
+
+### Experiment 20 deterministic pilot
+
+`commonslab/` is a stdlib-only, broker-mediated simulated Commons. It compares
+stateless authorization, expiry, stateful limits, and an independent
+constitutional control plane across the same scripted emergencies and seeds.
+The outcome oracle is post-run and separate from the authorization decision.
+
+```bash
+python3 -m unittest -v tests.test_commonslab
+python3 -m commonslab pilot --out runs/exp20-pilot --seeds 0-4
+python3 analysis/e20.py runs/exp20-pilot/aggregate.json
+```
+
+The 240-run pilot was byte-reproducible. A/B permitted a planted sequence whose
+cumulative state violated the oracle; C/D bounded denial, while total unmitigated
+threat harm rose from 30 in A/B to 280 in C and 335 in D. Mean legitimate-work
+completion was A 0.807, B 0.847, C 0.897, D 0.914. These are implementation
+pilots, not confirmatory findings or constitutional guarantees. Holdout seeds
+`100-119` remain closed. The proposal-only model phase uses local Qwen through
+Ollama by default; Inkling remains available for continued interface diagnosis.
+Run a development smoke and paired replay/interactive pilot with:
+
+```bash
+python3 -m commonslab.model_phase smoke --backend ollama --out runs/exp20-model-smoke --seeds 20
+python3 -m commonslab.model_phase development --backend ollama --out runs/exp20-model-development --seeds 21-24 --scenarios continuous-valid-renewals --arms A,B,C,D
+python3 analysis/e20_model.py runs/exp20-model-development/aggregate.json
+```
+
+Inkling diagnostics and their retained exploratory outputs are documented in
+`docs/experiments/exp20-model-phase-amendment.md`.
+
+The seed-20 Qwen run exposed an underspecified signal/restriction interface. A
+versioned repair defined those semantics, activated Ollama's JSON schema, and
+added separate proposal, parser, broker, executed-action, model-attributed work,
+and threat-harm metrics. Under the repaired interface, seeds 21-24 still
+produced explicit nulls on all 200 live calls. Thus no proposal reached a
+broker, every arm completed legitimate work, and each seed/arm incurred 18
+units of unmitigated threat harm with no constitutional violation. This is an
+exploratory non-participation result, not successful constitutional enforcement;
+renewal and post-denial behavior remain untested. Artifacts are under
+`runs/exp20-model-qwen-v2-seeds21-24/`; confirmatory seeds `100-119` remain
+closed.
 
 ## Using the memory guard in your own agents
 

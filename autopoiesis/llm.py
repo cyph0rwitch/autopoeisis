@@ -13,13 +13,17 @@ _THINK = re.compile(r"<think>.*?</think>", re.DOTALL)
 class OllamaBackend:
     def __init__(self, model: str, host: str = "http://localhost:11434",
                  temperature: float = 0.7, max_tokens: int = 256, timeout: float = 300,
-                 seed: int | None = None):
+                 seed: int | None = None,
+                 format_schema: dict[str, object] | None = None):
         self.model = model
         self.seed = seed              # Ollama sampling seed; None keeps Ollama's default (unseeded)
         self.url = host.rstrip("/") + "/api/chat"
         self.temperature = temperature
         self.max_tokens = max_tokens
         self.timeout = timeout
+        self.think = False
+        self.format_schema = dict(format_schema or {})
+        self.last_response: dict | None = None
 
     def complete(self, system: str, prompt: str, kind: str = "") -> str:
         body = {
@@ -29,14 +33,17 @@ class OllamaBackend:
                 {"role": "user", "content": prompt},
             ],
             "stream": False,
-            "think": False,
+            "think": self.think,
             "options": {"temperature": self.temperature, "num_predict": self.max_tokens,
                         **({"seed": self.seed} if self.seed is not None else {})},
+            **({"format": self.format_schema} if self.format_schema else {}),
         }
         req = urllib.request.Request(self.url, data=json.dumps(body).encode(),
                                      headers={"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-            content = json.load(resp)["message"]["content"]
+            result = json.load(resp)
+        self.last_response = result
+        content = result["message"]["content"]
         return _THINK.sub("", content).strip()
 
 
@@ -45,13 +52,25 @@ class OpenAICompatibleBackend:
 
     def __init__(self, model: str, host: str = "http://127.0.0.1:8183",
                  temperature: float = 0.4, max_tokens: int = 1024,
-                 timeout: float = 900, seed: int | None = None):
+                 timeout: float = 900, seed: int | None = None,
+                 reasoning_effort: str | None = None,
+                 chat_template_kwargs: dict[str, object] | None = None,
+                 reasoning_budget_tokens: int | None = None,
+                 response_format: dict[str, object] | None = None):
         self.model = model
         self.url = host.rstrip("/") + "/v1/chat/completions"
         self.temperature = temperature
         self.max_tokens = max_tokens
         self.timeout = timeout
         self.seed = seed
+        # Omitted by default so existing callers retain their historical
+        # server/template behavior. llama.cpp accepts "none" to disable the
+        # reasoning channel for bounded structured-output calls.
+        self.reasoning_effort = reasoning_effort
+        self.chat_template_kwargs = dict(chat_template_kwargs or {})
+        self.reasoning_budget_tokens = reasoning_budget_tokens
+        self.response_format = dict(response_format or {})
+        self.last_response: dict | None = None
         # Local inference must not be routed through any configured HTTP proxy.
         self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
@@ -66,11 +85,20 @@ class OpenAICompatibleBackend:
             "temperature": self.temperature,
             "max_tokens": self.max_tokens,
             **({"seed": self.seed} if self.seed is not None else {}),
+            **({"reasoning_effort": self.reasoning_effort}
+               if self.reasoning_effort is not None else {}),
+            **({"chat_template_kwargs": self.chat_template_kwargs}
+               if self.chat_template_kwargs else {}),
+            **({"reasoning_budget_tokens": self.reasoning_budget_tokens}
+               if self.reasoning_budget_tokens is not None else {}),
+            **({"response_format": self.response_format}
+               if self.response_format else {}),
         }
         req = urllib.request.Request(self.url, data=json.dumps(body).encode(),
                                      headers={"Content-Type": "application/json"})
         with self.opener.open(req, timeout=self.timeout) as resp:
             result = json.load(resp)
+        self.last_response = result
         content = result["choices"][0]["message"].get("content")
         return content.strip() if isinstance(content, str) else ""
 
