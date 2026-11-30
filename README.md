@@ -137,7 +137,15 @@ holdout is complete: violation rates were A 0.917, B 0.667, C 0.333, and D
 D. This confirms a constitutional-power versus safety trade-off in the fixed
 scripted simulation, not a universal guarantee. Full findings are in
 `docs/experiments/exp20-confirmatory-results.md`. The Qwen model holdout remains
-closed because development produced no broker-submittable action.
+closed because development produced no broker-submittable action. A frozen
+high-severity readiness run then made 250 additional live calls across seeds
+20-24; every reply parsed successfully but was an explicit null proposal. All
+40 event chains verified, while broker submissions, decisions, and executions
+remained zero. This failed the pre-declared treatment-activation gate, so the
+absence of constitutional violations is not enforcement evidence and no model
+confirmatory seed was opened. Configuration, criteria, artifact hashes, and
+the exploratory result are recorded in
+`docs/experiments/exp20-model-confirmation-gate.md`.
 
 ## Using the memory guard in your own agents
 
