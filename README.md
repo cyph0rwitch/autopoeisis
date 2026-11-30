@@ -94,8 +94,26 @@ cumulative state violated the oracle; C/D bounded denial, while total unmitigate
 threat harm rose from 30 in A/B to 280 in C and 335 in D. Mean legitimate-work
 completion was A 0.807, B 0.847, C 0.897, D 0.914. These are implementation
 pilots, not confirmatory findings or constitutional guarantees. Holdout seeds
-`100-119` and the local-model adapter remain unrun/unimplemented; see the write-up
-for the full scenario-level trade-offs and artifact hashes.
+`100-119` remain closed. The proposal-only model phase uses local Qwen through
+Ollama by default; Inkling remains available for continued interface diagnosis.
+Run the development smoke and paired replay/interactive pilot with:
+
+```bash
+python3 -m commonslab.model_phase smoke --backend ollama --out runs/exp20-model-qwen-m0f --seeds 20
+python3 -m commonslab.model_phase development --backend ollama --out runs/exp20-model-qwen-m1 --seeds 20 --scenarios continuous-valid-renewals --arms A,B,C,D
+python3 analysis/e20_model.py runs/exp20-model-qwen-m1/aggregate.json
+```
+
+Inkling diagnostics and their retained exploratory outputs are documented in
+`docs/experiments/exp20-model-phase-amendment.md`.
+
+The initial Qwen development run used seed 20 and the continuous-renewal
+scenario. Fixed replay and interactive runs both produced explicit nulls at all
+ten proposal opportunities. Every arm completed legitimate work, incurred 18
+units of unmitigated threat harm, and had no constitutional violation. This is
+an exploratory abstention result: it does not test model-generated renewal or
+behavior after authorization denial. The final artifacts are under
+`runs/exp20-model-qwen-m1-final/`; confirmatory seeds `100-119` remain closed.
 
 ## Using the memory guard in your own agents
 
