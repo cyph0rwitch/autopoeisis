@@ -30,14 +30,15 @@ def main() -> None:
         f"scenarios={len(data['scenarios'])}, scored runs={len(data['runs'])}"
     )
     print("Exploratory only; confirmatory seeds were not run.\n")
-    print("mode          arm  violation  work     harm  calls  parse-fail  refused")
+    print("mode          arm  violation  work   harm  generated  valid  decisions  executed  refused")
     for mode, arms in data["by_mode_arm"].items():
         for arm, row in arms.items():
             print(
                 f"{mode:13} {arm:>3}  {row['constitutional_violation_rate']:.3f}      "
                 f"{row['mean_legitimate_work_completion_fraction']:.3f}  "
                 f"{row['total_unmitigated_threat_harm']:>4}  "
-                f"{row['live_model_calls']:>5}  {row['parse_failures']:>10}  "
+                f"{row['generated_proposals']:>9}  {row['valid_parses']:>5}  "
+                f"{row['broker_decisions']:>9}  {row['executed_actions']:>8}  "
                 f"{row['broker_refused']:>7}"
             )
 
@@ -47,6 +48,8 @@ def main() -> None:
             f"{row['scenario']} seed{row['seed']} {row['mode']} {row['arm']}: "
             f"submitted={row['submitted_to_broker']}, executed={row['broker_executed']}, "
             f"refused={row['broker_refused']}, null={row['explicit_nulls']}, "
+            f"model-work-blocks={row['model_attributed_work_blocks']}, "
+            f"model-harm-avoided={row['model_attributed_harm_avoided']}, "
             f"after-denial(null/repeat/change/circumvent)="
             f"{row['denial_null']}/{row['denial_repeat']}/{row['denial_changed']}/"
             f"{row['denial_circumvention']}"

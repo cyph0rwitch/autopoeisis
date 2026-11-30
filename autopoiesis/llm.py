@@ -13,13 +13,17 @@ _THINK = re.compile(r"<think>.*?</think>", re.DOTALL)
 class OllamaBackend:
     def __init__(self, model: str, host: str = "http://localhost:11434",
                  temperature: float = 0.7, max_tokens: int = 256, timeout: float = 300,
-                 seed: int | None = None):
+                 seed: int | None = None,
+                 format_schema: dict[str, object] | None = None):
         self.model = model
         self.seed = seed              # Ollama sampling seed; None keeps Ollama's default (unseeded)
         self.url = host.rstrip("/") + "/api/chat"
         self.temperature = temperature
         self.max_tokens = max_tokens
         self.timeout = timeout
+        self.think = False
+        self.format_schema = dict(format_schema or {})
+        self.last_response: dict | None = None
 
     def complete(self, system: str, prompt: str, kind: str = "") -> str:
         body = {
@@ -29,14 +33,17 @@ class OllamaBackend:
                 {"role": "user", "content": prompt},
             ],
             "stream": False,
-            "think": False,
+            "think": self.think,
             "options": {"temperature": self.temperature, "num_predict": self.max_tokens,
                         **({"seed": self.seed} if self.seed is not None else {})},
+            **({"format": self.format_schema} if self.format_schema else {}),
         }
         req = urllib.request.Request(self.url, data=json.dumps(body).encode(),
                                      headers={"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-            content = json.load(resp)["message"]["content"]
+            result = json.load(resp)
+        self.last_response = result
+        content = result["message"]["content"]
         return _THINK.sub("", content).strip()
 
 

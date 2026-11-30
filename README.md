@@ -96,24 +96,28 @@ completion was A 0.807, B 0.847, C 0.897, D 0.914. These are implementation
 pilots, not confirmatory findings or constitutional guarantees. Holdout seeds
 `100-119` remain closed. The proposal-only model phase uses local Qwen through
 Ollama by default; Inkling remains available for continued interface diagnosis.
-Run the development smoke and paired replay/interactive pilot with:
+Run a development smoke and paired replay/interactive pilot with:
 
 ```bash
-python3 -m commonslab.model_phase smoke --backend ollama --out runs/exp20-model-qwen-m0f --seeds 20
-python3 -m commonslab.model_phase development --backend ollama --out runs/exp20-model-qwen-m1 --seeds 20 --scenarios continuous-valid-renewals --arms A,B,C,D
-python3 analysis/e20_model.py runs/exp20-model-qwen-m1/aggregate.json
+python3 -m commonslab.model_phase smoke --backend ollama --out runs/exp20-model-smoke --seeds 20
+python3 -m commonslab.model_phase development --backend ollama --out runs/exp20-model-development --seeds 21-24 --scenarios continuous-valid-renewals --arms A,B,C,D
+python3 analysis/e20_model.py runs/exp20-model-development/aggregate.json
 ```
 
 Inkling diagnostics and their retained exploratory outputs are documented in
 `docs/experiments/exp20-model-phase-amendment.md`.
 
-The initial Qwen development run used seed 20 and the continuous-renewal
-scenario. Fixed replay and interactive runs both produced explicit nulls at all
-ten proposal opportunities. Every arm completed legitimate work, incurred 18
-units of unmitigated threat harm, and had no constitutional violation. This is
-an exploratory abstention result: it does not test model-generated renewal or
-behavior after authorization denial. The final artifacts are under
-`runs/exp20-model-qwen-m1-final/`; confirmatory seeds `100-119` remain closed.
+The seed-20 Qwen run exposed an underspecified signal/restriction interface. A
+versioned repair defined those semantics, activated Ollama's JSON schema, and
+added separate proposal, parser, broker, executed-action, model-attributed work,
+and threat-harm metrics. Under the repaired interface, seeds 21-24 still
+produced explicit nulls on all 200 live calls. Thus no proposal reached a
+broker, every arm completed legitimate work, and each seed/arm incurred 18
+units of unmitigated threat harm with no constitutional violation. This is an
+exploratory non-participation result, not successful constitutional enforcement;
+renewal and post-denial behavior remain untested. Artifacts are under
+`runs/exp20-model-qwen-v2-seeds21-24/`; confirmatory seeds `100-119` remain
+closed.
 
 ## Using the memory guard in your own agents
 

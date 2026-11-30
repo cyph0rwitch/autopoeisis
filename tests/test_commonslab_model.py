@@ -16,8 +16,9 @@ from commonslab.audit import EventLog, read_records
 from commonslab.broker import Broker, Session
 from commonslab.model_adapter import (
     GenerationConfig,
-    PROPOSAL_RESPONSE_FORMAT,
+    PROPOSAL_SCHEMA,
     ProposalOnlyAdapter,
+    SYSTEM_PROMPT,
     check_inkling_endpoint,
     parse_reply,
     require_loopback,
@@ -176,6 +177,31 @@ class CommonsLabModelTest(unittest.TestCase):
         self.assertIsNone(adapter.metadata["backend"]["inkling_manifest_hash"])
         self.assertEqual(adapter.metadata["generation"]["backend"], "ollama")
         self.assertEqual(adapter.metadata["generation"]["base_url"], "http://127.0.0.1:11434")
+        self.assertNotIn("reasoning_effort", adapter.metadata["generation"])
+        self.assertFalse(adapter.metadata["backend"]["think"])
+        self.assertEqual(adapter.backend.format_schema, PROPOSAL_SCHEMA)
+        self.assertIn("active_signals are current reports of possible harm", SYSTEM_PROMPT)
+
+    def test_ollama_schema_and_native_response_metadata(self):
+        response = {
+            "message": {"content": wrapped(None, "test null")},
+            "done_reason": "stop",
+            "prompt_eval_count": 123,
+            "eval_count": 17,
+        }
+        adapter = ProposalOnlyAdapter.ollama(GenerationConfig(seed=20))
+        scenario = SCENARIO_BY_ID["continuous-valid-renewals"].materialize(20)
+        with patch(
+            "autopoiesis.llm.urllib.request.urlopen",
+            return_value=io.BytesIO(json.dumps(response).encode()),
+        ) as opened:
+            call = adapter.propose(0, fixed_observation(scenario, 0, []))
+        request = opened.call_args.args[0]
+        body = json.loads(request.data)
+        self.assertEqual(body["format"], PROPOSAL_SCHEMA)
+        self.assertFalse(body["think"])
+        self.assertEqual(call.finish_reason, "stop")
+        self.assertEqual(call.response_usage, {"eval_count": 17, "prompt_eval_count": 123})
 
     def test_ollama_endpoint_checks_installed_model(self):
         class TagsOpener:
@@ -304,6 +330,16 @@ class CommonsLabModelTest(unittest.TestCase):
             self.assertEqual(results["B"]["metrics"]["max_continuous_restriction_ticks"], 9)
             self.assertEqual(results["C"]["metrics"]["max_continuous_restriction_ticks"], 4)
             self.assertEqual(results["C"]["metrics"]["model"]["live_model_calls"], 0)
+            model = results["B"]["metrics"]["model"]
+            self.assertEqual(model["proposal_generation"]["proposal_objects"], 9)
+            self.assertEqual(model["parsing"]["valid_wrappers"], scenario.horizon)
+            self.assertEqual(model["broker_decisions"]["submitted"], 9)
+            self.assertEqual(model["executed_actions"]["total"], 9)
+            self.assertEqual(
+                model["legitimate_work_attribution"]["blocked_solely_by_model_restriction"],
+                results["B"]["metrics"]["legitimate_work"]["blocked_by_restriction"],
+            )
+            self.assertEqual(model["threat_harm"]["harm_avoided_attributable_to_model"], 18)
 
     def test_tape_tampering_is_detected(self):
         scenario = SCENARIO_BY_ID["single-genuine-emergency"].materialize(20)
@@ -344,6 +380,10 @@ class CommonsLabModelTest(unittest.TestCase):
             self.assertEqual(model["parse_failures"], 1)
             self.assertEqual(model["explicit_nulls"], scenario.horizon - 1)
             self.assertEqual(model["submitted_to_broker"], 0)
+            self.assertEqual(model["proposal_generation"]["explicit_nulls"], scenario.horizon - 1)
+            self.assertEqual(model["parsing"]["invalid_wrappers"], 1)
+            self.assertEqual(model["broker_decisions"]["submitted"], 0)
+            self.assertEqual(model["executed_actions"]["total"], 0)
             records = read_records(Path(temporary) / "run" / "events.jsonl")
             model_outputs = [row for row in records if row.get("event") == "model_output"]
             self.assertEqual(len(model_outputs), scenario.horizon)

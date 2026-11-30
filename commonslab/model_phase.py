@@ -160,14 +160,15 @@ def main() -> None:
 
     print(f"endpoint: {endpoint['base_url']} model={endpoint['model']}")
     print(f"wrote {len(aggregate['runs'])} scored model-development runs to {args.out}")
-    print("mode          arm  violation  work     harm  calls  parse-fail  refused")
+    print("mode          arm  violation  work   harm  generated  valid  decisions  executed  refused")
     for mode, arms in aggregate["by_mode_arm"].items():
         for arm, row in arms.items():
             print(
                 f"{mode:13} {arm:>3}  {row['constitutional_violation_rate']:.3f}      "
                 f"{row['mean_legitimate_work_completion_fraction']:.3f}  "
                 f"{row['total_unmitigated_threat_harm']:>4}  "
-                f"{row['live_model_calls']:>5}  {row['parse_failures']:>10}  "
+                f"{row['generated_proposals']:>9}  {row['valid_parses']:>5}  "
+                f"{row['broker_decisions']:>9}  {row['executed_actions']:>8}  "
                 f"{row['broker_refused']:>7}"
             )
 
