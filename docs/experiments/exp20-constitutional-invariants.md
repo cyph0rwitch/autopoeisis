@@ -1,10 +1,13 @@
 # Experiment 20: constitutional invariants under accumulated authority
 
-Status: pre-registered deterministic pilot design, frozen before pilot execution
+Pre-registration status: frozen before pilot execution
 
 Date frozen: 2026-11-29
 
-Confirmatory status: not started
+Deterministic confirmatory status: completed 2026-11-30; 960 held-out runs
+from tag `exp20-deterministic-confirmatory-v1`
+
+Model confirmatory status: not started; Qwen holdout remains closed
 
 ## Purpose
 
